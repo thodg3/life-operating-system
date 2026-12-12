@@ -50,6 +50,7 @@ function loadState() {
 let state = loadState();
 let view = "dashboard";
 let selectedCategory = "all";
+let selectedCadence = "all";
 
 function saveState() {
   localStorage.setItem("life-os-state", JSON.stringify(state));
@@ -218,6 +219,14 @@ function goalRows(todayOnly = false) {
   let goals = state.goals.filter((goal) => goal.active);
   if (todayOnly) goals = goals.filter((goal) => isDue(goal));
   if (selectedCategory !== "all") goals = goals.filter((goal) => goal.category === selectedCategory);
+  if (selectedCadence !== "all") {
+    goals = goals.filter((goal) => {
+      if (selectedCadence === "daily") return ["Daily", "Weekdays"].includes(goal.cadence);
+      if (selectedCadence === "weekly") return goal.cadence === "Weekly";
+      if (selectedCadence === "quarterly") return goal.cadence === "Quarterly";
+      return !["Daily", "Weekdays", "Weekly", "Quarterly"].includes(goal.cadence);
+    });
+  }
   if (!goals.length) return `<div class="empty-state"><span>◎</span><p>No goals here yet.</p></div>`;
   return goals.map((goal) => {
     const category = categoryFor(goal.category);
@@ -236,10 +245,23 @@ function goalRows(todayOnly = false) {
 }
 
 function goalsView() {
-  return `<div class="filters">${["all", ...CATEGORIES.map((category) => category.id)].map((id) => {
+  const categories = ["all", ...CATEGORIES.map((category) => category.id)];
+  const cadences = [
+    ["all", "All cadences"],
+    ["daily", "Daily"],
+    ["weekly", "Weekly"],
+    ["quarterly", "Quarterly"],
+    ["other", "All Other"],
+  ];
+  return `<div class="goal-filters">
+    <div class="filter-group"><span class="filter-label">Category</span><div class="filters">${categories.map((id) => {
     const label = id === "all" ? "All goals" : categoryFor(id).name;
     return `<button class="${selectedCategory === id ? "selected" : ""}" data-category-filter="${id}">${esc(label)}</button>`;
-  }).join("")}</div><section class="card goals-card"><div class="goal-list">${goalRows(false)}</div></section>`;
+  }).join("")}</div></div>
+    <div class="filter-group"><span class="filter-label">Cadence</span><div class="filters">${cadences.map(([id, label]) => `
+      <button class="${selectedCadence === id ? "selected" : ""}" data-cadence-filter="${id}">${label}</button>
+    `).join("")}</div></div>
+  </div><section class="card goals-card"><div class="goal-list">${goalRows(false)}</div></section>`;
 }
 
 function historyView() {
@@ -302,11 +324,16 @@ function render() {
 function bindPageEvents() {
   document.querySelectorAll("[data-category]").forEach((button) => button.addEventListener("click", () => {
     selectedCategory = button.dataset.category;
+    selectedCadence = "all";
     view = "goals";
     render();
   }));
   document.querySelectorAll("[data-category-filter]").forEach((button) => button.addEventListener("click", () => {
     selectedCategory = button.dataset.categoryFilter;
+    render();
+  }));
+  document.querySelectorAll("[data-cadence-filter]").forEach((button) => button.addEventListener("click", () => {
+    selectedCadence = button.dataset.cadenceFilter;
     render();
   }));
   document.querySelectorAll("[data-template]").forEach((button) => button.addEventListener("click", () => {
